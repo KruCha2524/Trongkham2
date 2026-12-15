@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>เกม คำตรงข้าม ป.2</title>
+    <!-- ใช้ฟอนต์ Mali ซึ่งมีหัว อ่านง่าย น่ารัก เหมาะกับเด็ก ป.2 -->
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* สีสไตล์ Neo-Brutalism */
+            --bg-color: #FFFDF5;
+            --black: #000000;
+            --white: #FFFFFF;
+            --yellow: #FFD400;
+            --red: #FF6B6B;
+            --teal: #4ECDC4;
+            --purple: #A78BFA;
+            --pink: #FFA6C9;
+            --orange: #FF9F1C;
+            --green: #A3E635; /* สำหรับตอบถูก */
+            
+            --border-w: 4px;
+            --radius-btn: 12px;
+            --shadow-solid: 6px 6px 0 var(--black);
+            --shadow-active: 2px 2px 0 var(--black);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Mali', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: url('data/bg.png');
+            background-size: cover;
+            background-position: center;
+            color: var(--black);
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+            transition: background-color 0.3s ease;
+        }
+        
+        body.camera-active {
+            background-image: none !important;
+            background-color: transparent !important;
+        }
+
+        #webcam-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            transform: scaleX(-1);
+            z-index: -1;
+            display: none;
+            pointer-events: none;
+        }
+
+        .hand-cursor {
+            position: fixed;
+            width: clamp(18px, 3.5vmin, 28px);
+            height: clamp(18px, 3.5vmin, 28px);
+            background-color: var(--red);
+            border: 3px solid var(--white);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: transform 0.1s ease, background-color 0.2s ease;
+            display: none;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        #no-player-warning {
+            position: absolute;
+            top: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--red);
+            color: var(--white);
+            padding: 10px 20px;
+            border: var(--border-w) solid var(--black);
+            border-radius: var(--radius-btn);
+            box-shadow: 4px 4px 0 var(--black);
+            font-size: clamp(1rem, 3vmin, 1.5rem);
+            font-weight: bold;
+            z-index: 5;
+            display: none;
+            animation: pulse 1s infinite;
+        }
+
+        .neo-box {
+            border: var(--border-w) solid var(--black);
+            border-radius: var(--radius-btn);
+            box-shadow: var(--shadow-solid);
+            background-color: var(--white);
+        }
+
+        .neo-btn {
+            border: var(--border-w) solid var(--black);
+            border-radius: var(--radius-btn);
+            box-shadow: var(--shadow-solid);
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.2s ease;
+            text-align: center;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: var(--black);
+        }
+
+        .neo-btn:active, .choice-box:active {
+            transform: translate(4px, 4px) !important; 
+            box-shadow: var(--shadow-active) !important;
+        }
+
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            z-index: 1;
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 10;
+        }
+
+        .title-text {
+            font-size: clamp(2rem, 8vmin, 5rem);
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 4vh;
+            line-height: 1.3;
+            text-shadow: 3px 3px 0 var(--white), -1px -1px 0 var(--white), 
+                         4px 4px 0 var(--black); 
+            background: var(--yellow);
+            padding: 20px 40px;
+            border: var(--border-w) solid var(--black);
+            border-radius: var(--radius-btn);
+            box-shadow: var(--shadow-solid);
+            animation: float-idle 3s ease-in-out infinite;
+        }
+
+        .menu-btn {
+            font-size: clamp(1.2rem, 4vmin, 2rem);
+            padding: clamp(10px, 2vh, 20px) clamp(20px, 4vw, 40px);
+            margin: 1.5vh 0;
+            width: clamp(200px, 50vw, 400px);
+            background-color: var(--teal);
+        }
+        
+        .menu-btn.how-to { background-color: var(--yellow); }
+        .menu-btn.start { background-color: var(--red); color: white; font-size: clamp(1.5rem, 5vmin, 2.5rem); }
+        .menu-btn.cam { background-color: var(--white); font-size: clamp(1rem, 3.5vmin, 1.5rem); }
+
+        .mission-box {
+            background-color: var(--white);
+            padding: clamp(20px, 4vmin, 40px);
+            margin-bottom: 3vh;
+            text-align: center;
+            font-size: clamp(1.2rem, 4vmin, 2rem);
+            max-width: 85vw;
+        }
+
+        .hud-left {
+            position: absolute;
+            top: clamp(10px, 2vh, 20px);
+            left: clamp(10px, 2vw, 20px);
+            display: flex;
+            gap: 10px;
+            flex-direction: column; 
+        }
+        
+        .hud-box {
+            padding: clamp(5px, 1.5vmin, 15px) clamp(10px, 2vmin, 20px);
+            font-size: clamp(1rem, 3vmin, 1.5rem);
+            font-weight: 700;
+            background-color: var(--white);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .hud-right {
+            position: absolute;
+            top: clamp(10px, 2vh, 20px);
+            right: clamp(10px, 2vw, 20px);
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            max-width: 50vw;
+        }
+
+        .icon-btn {
+            width: clamp(40px, 8vmin, 60px);
+            height: clamp(40px, 8vmin, 60px);
+            font-size: clamp(1.2rem, 3vmin, 1.8rem);
+            background-color: var(--white);
+        }
+        
+        .cam-btn-hud {
+            width: auto;
+            padding: 0 10px;
+            font-size: clamp(0.8rem, 2.5vmin, 1.2rem);
+        }
+
+        .question-box {
+            position: absolute;
+            top: 16%; 
+            left: 50%;
+            transform: translateX(-50%);
+            padding: clamp(12px, 2.5vh, 24px) clamp(30px, 6vw, 60px);
+            font-size: clamp(1.6rem, 5.5vmin, 3.2rem);
+            font-weight: 700;
+            background-color: var(--yellow);
+            text-align: center;
+            white-space: nowrap;
+            transition: background-color 0.3s;
+        }
+
+        /* จัดวางกล่องตัวเลือก 2 กล่องให้อยู่กึ่งกลางและมีระยะห่างที่เหมาะสม */
+        .choices-container {
+            position: absolute;
+            top: 52%; 
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            gap: clamp(20px, 8vw, 80px);
+            align-items: center;
+            width: 90%;
+            max-width: 850px;
+        }
+
+        .choice-wrapper {
+            animation: float-idle 3s ease-in-out infinite;
+        }
+
+        .choice-wrapper:nth-child(1) { animation-delay: 0s; }
+        .choice-wrapper:nth-child(2) { animation-delay: 0.7s; }
+
+        @keyframes float-idle {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* ขยายขนาดปุ่มตัวเลือกให้ใหญ่ขึ้นสำหรับเด็ก ป.2 และง่ายต่อการใช้กล้องจับท่าทาง */
+        .choice-box {
+            min-width: clamp(140px, 34vw, 300px);
+            min-height: clamp(80px, 16vmin, 140px);
+            padding: clamp(15px, 3vh, 30px) clamp(25px, 5vw, 50px);
+            border: var(--border-w) solid var(--black);
+            border-radius: var(--radius-btn);
+            box-shadow: var(--shadow-solid);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(1.6rem, 5vw, 2.8rem);
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s, box-shadow 0.1s, background-color 0.2s;
+            text-align: center;
+            word-break: break-word;
+        }
+
+        .choice-correct {
+            background-color: var(--green) !important;
+            color: var(--black) !important;
+        }
+
+        .choice-wrong {
+            animation: flash-wrong 0.5s steps(2, end) 2, shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-8px); }
+            80% { transform: translateX(8px); }
+        }
+
+        @keyframes flash-wrong {
+            0% { background-color: var(--bg-color); }
+            50% { background-color: var(--red); color: white; }
+            100% { background-color: var(--red); color: white; }
+        }
+
+        .starburst {
+            position: absolute;
+            width: 10px;
+            height: clamp(20px, 5vmin, 40px);
+            background-color: var(--yellow);
+            border: 2px solid var(--black);
+            top: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .floating-score {
+            position: absolute;
+            font-size: clamp(2rem, 6vmin, 4rem);
+            font-weight: 700;
+            pointer-events: none;
+            z-index: 20;
+            text-shadow: 2px 2px 0 var(--white), -2px -2px 0 var(--white), 
+                         2px -2px 0 var(--white), -2px 2px 0 var(--white);
+            animation: floatUp 1.5s ease-out forwards;
+        }
+        .float-green { color: var(--green); }
+        .float-red { color: var(--red); }
+
+        @keyframes floatUp {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+            50% { transform: translate(-50%, -150%) scale(1.2); opacity: 1; }
+            100% { transform: translate(-50%, -250%) scale(1); opacity: 0; }
+        }
+
+        .confetti {
+            position: absolute;
+            width: clamp(10px, 2vmin, 20px);
+            height: clamp(10px, 2vmin, 20px);
+            border: 2px solid var(--black);
+            z-index: 50;
+            pointer-events: none;
+            animation: fall 2s linear forwards;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+        }
+
+        #countdown-text {
+            font-size: clamp(5rem, 20vmin, 15rem);
+            font-weight: 700;
+            color: var(--red);
+            text-shadow: 8px 8px 0 var(--black);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #settings-btn {
+            position: fixed;
+            bottom: clamp(10px, 2vh, 20px);
+            right: clamp(10px, 2vw, 20px);
+            width: clamp(50px, 10vmin, 70px);
+            height: clamp(50px, 10vmin, 70px);
+            font-size: clamp(1.5rem, 4vmin, 2.5rem);
+            border-radius: var(--radius-btn);
+            background-color: var(--pink);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .settings-slider-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 15px 0;
+            gap: 10px;
+        }
+
+        .settings-slider-container input[type="range"] {
+            flex-grow: 1;
+            accent-color: var(--teal);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ตัวชี้เมาส์สำหรับกล้อง (จุดสีแดง) -->
+    <div id="hand-cursor" class="hand-cursor"></div>
+
+    <!-- วิดีโอพื้นหลังสำหรับกล้อง -->
+    <video id="webcam-bg" autoplay playsinline></video>
+
+    <!-- ================= หน้าแรก ================= -->
+    <div id="home-screen" class="screen active">
+        <h1 class="title-text">คำตรงกันข้าม<br><span style="font-size: 0.55em; color: var(--red);">ชั้นประถมศึกษาปีที่ 2</span></h1>
+        
+        <button class="neo-btn menu-btn start" onclick="startCountdown()">เริ่มเกม</button>
+        <div style="display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; margin-top: 10px;">
+            <button class="neo-btn menu-btn how-to" style="margin: 0; width: auto;" onclick="showHowToPlay()">วิธีเล่น</button>
+            <button class="neo-btn menu-btn cam" id="cam-btn-home" style="margin: 0; width: auto;" onclick="toggleCamera()">📷 เปิดกล้อง</button>
+        </div>
+    </div>
+
+    <!-- ================= หน้านับถอยหลัง ================= -->
+    <div id="countdown-screen" class="screen">
+        <div id="countdown-text">3</div>
+    </div>
+
+    <!-- ================= หน้าเล่นเกม ================= -->
+    <div id="game-screen" class="screen">
+        <div id="no-player-warning">ไม่พบผู้เล่น!</div>
+
+        <div class="hud-left">
+            <div class="neo-box hud-box">⭐ <span id="score-display">0</span></div>
+            <div class="neo-box hud-box">⏱️ <span id="time-display">60</span>s</div>
+        </div>
+
+        <div class="hud-right">
+            <button class="neo-btn icon-btn cam-btn-hud" id="cam-btn-game" onclick="toggleCamera()">📷: ปิด</button>
+            <button class="neo-btn icon-btn" onclick="togglePause()">⏸️</button>
+            <button class="neo-btn icon-btn" onclick="restartGame()">🔄</button>
+            <button class="neo-btn icon-btn" onclick="goHome()">🏠</button>
+        </div>
+
+        <div class="neo-box question-box" id="question-text">รอโจทย์...</div>
+
+        <!-- เหลือเพียง 2 ตัวเลือก -->
+        <div class="choices-container">
+            <div class="choice-wrapper">
+                <div class="choice-box" id="choice-0" onclick="checkAnswer(0)">ตัวเลือก 1</div>
+            </div>
+            <div class="choice-wrapper">
+                <div class="choice-box" id="choice-1" onclick="checkAnswer(1)">ตัวเลือก 2</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= หน้าสรุปคะแนน ================= -->
+    <div id="result-screen" class="screen">
+        <div class="mission-box neo-box" style="width: 90vw; max-width: 500px;">
+            <h1 style="font-size: 2em; margin-bottom: 20px; color: var(--red);">หมดเวลาแล้ว!</h1>
+            <p style="font-size: 1.5em;">คะแนนรวม: <span id="final-score" style="color: var(--teal); font-weight: bold;">0</span></p>
+            <p style="margin: 15px 0;">ตอบถูก: <span id="correct-count">0</span> / <span id="total-count">0</span> ข้อ</p>
+            <p id="accuracy-text" style="font-weight: bold; color: var(--purple);"></p>
+        </div>
+        <button class="neo-btn menu-btn start" onclick="restartGame()">เล่นอีกครั้ง</button>
+        <button class="neo-btn menu-btn how-to" onclick="goHome()">กลับหน้าหลัก</button>
+    </div>
+
+    <!-- Modal วิธีเล่น -->
+    <div id="howto-modal" class="modal-overlay">
+        <div class="mission-box neo-box" style="position: relative;">
+            <h2>วิธีเล่น</h2>
+            <p style="text-align: left; margin-top: 15px; font-size: 0.9em; line-height: 1.6;">
+                1. กดปุ่ม <b>"เริ่มเกม"</b><br>
+                2. อ่านคำศัพท์ในกรอบสีเหลืองด้านบน<br>
+                3. เลือกคำตอบด้านล่างที่มีความหมาย <b>"ตรงกันข้าม"</b> (มี 2 ตัวเลือก) หรือ <b style="color:var(--red)">เปิดกล้องแล้วใช้นิ้วชี้แตะคำตอบ</b><br>
+                4. ตอบถูกได้ข้อละ 10 คะแนน<br>
+                5. มีเวลา 60 วินาที มาสะสมคะแนนกันเลย!
+            </p>
+            <button class="neo-btn menu-btn" style="width: 120px; margin-top: 20px; background: var(--red); color: white;" onclick="document.getElementById('howto-modal').classList.remove('active')">เข้าใจแล้ว</button>
+        </div>
+    </div>
+
+    <!-- Modal หยุดเกม -->
+    <div id="pause-modal" class="modal-overlay">
+        <div class="mission-box neo-box">
+            <h2 style="margin-bottom: 20px;">หยุดพักเกม</h2>
+            <button class="neo-btn menu-btn start" onclick="togglePause()">เล่นต่อ</button>
+            <button class="neo-btn menu-btn how-to" onclick="goHome()">ออกไปหน้าหลัก</button>
+        </div>
+    </div>
+
+    <!-- Modal ยืนยันการกระทำ -->
+    <div id="confirm-modal" class="modal-overlay">
+        <div class="mission-box neo-box">
+            <h2 id="confirm-text" style="margin-bottom: 20px;">ยืนยันหรือไม่?</h2>
+            <div style="display: flex; gap: 15px; justify-content: center;">
+                <button class="neo-btn menu-btn start" id="confirm-yes" style="width: auto; margin: 0; padding: 10px 30px;">ใช่</button>
+                <button class="neo-btn menu-btn how-to" onclick="closeConfirm()" style="width: auto; margin: 0; padding: 10px 30px;">ยกเลิก</button>
+            </div>
+        </div>
+    </div>
+
+    <button id="settings-btn" class="neo-btn" onclick="openSettings()">🔊</button>
+
+    <!-- Modal ตั้งค่าเสียง -->
+    <div id="settings-modal" class="modal-overlay">
+        <div class="mission-box neo-box" style="width: 90vw; max-width: 400px; position: relative;">
+            <h2 style="margin-bottom: 20px;">ตั้งค่าเสียง</h2>
+            
+            <div class="settings-slider-container">
+                <label style="font-weight: bold; width: 110px; text-align: left;">🎵 เพลง:</label>
+                <input type="range" id="bgm-slider" min="0" max="1" step="0.1" value="0.5" onchange="updateVolume()">
+            </div>
+            
+            <div class="settings-slider-container">
+                <label style="font-weight: bold; width: 110px; text-align: left;">🔊 เอฟเฟกต์:</label>
+                <input type="range" id="sfx-slider" min="0" max="1" step="0.1" value="0.5" onchange="updateVolume()">
+            </div>
+
+            <button class="neo-btn menu-btn" style="width: 100px; margin-top: 20px; background: var(--teal); color: black;" onclick="closeSettings()">ปิด</button>
+        </div>
+    </div>
+
+    <script>
+        // ================= ข้อมูลเนื้อหาเกม (คำตรงข้ามระดับชั้น ป.2) =================
+        // คัดเลือกคำศัพท์พื้นฐานที่พบในชีวิตประจำวันและบทเรียนภาษาไทย ป.2
+        const oppositePairs = [
+            { w1: "ใหญ่", w2: "เล็ก" },
+            { w1: "สูง", w2: "เตี้ย" },
+            { w1: "ยาว", w2: "สั้น" },
+            { w1: "อ้วน", w2: "ผอม" },
+            { w1: "ดำ", w2: "ขาว" },
+            { w1: "ร้อน", w2: "เย็น" },
+            { w1: "กลางวัน", w2: "กลางคืน" },
+            { w1: "สว่าง", w2: "มืด" },
+            { w1: "ขึ้น", w2: "ลง" },
+            { w1: "เข้า", w2: "ออก" },
+            { w1: "ซ้าย", w2: "ขวา" },
+            { w1: "หน้า", w2: "หลัง" },
+            { w1: "บน", w2: "ล่าง" },
+            { w1: "ใน", w2: "นอก" },
+            { w1: "ใกล้", w2: "ไกล" },
+            { w1: "มาก", w2: "น้อย" },
+            { w1: "หนัก", w2: "เบา" },
+            { w1: "เร็ว", w2: "ช้า" },
+            { w1: "หัวเราะ", w2: "ร้องไห้" },
+            { w1: "ดีใจ", w2: "เสียใจ" },
+            { w1: "รัก", w2: "เกลียด" },
+            { w1: "ขยัน", w2: "ขี้เกียจ" },
+            { w1: "สะอาด", w2: "สกปรก" },
+            { w1: "เปียก", w2: "แห้ง" },
+            { w1: "แข็ง", w2: "นิ่ม" },
+            { w1: "หวาน", w2: "ขม" },
+            { w1: "หิว", w2: "อิ่ม" },
+            { w1: "หลับ", w2: "ตื่น" },
+            { w1: "เปิด", w2: "ปิด" },
+            { w1: "ไป", w2: "มา" },
+            { w1: "ให้", w2: "รับ" },
+            { w1: "ซื้อ", w2: "ขาย" },
+            { w1: "ถูก", w2: "ผิด" },
+            { w1: "ง่าย", w2: "ยาก" },
+            { w1: "ใหม่", w2: "เก่า" },
+            { w1: "กว้าง", w2: "แคบ" },
+            { w1: "หนา", w2: "บาง" },
+            { w1: "ลึก", w2: "ตื้น" },
+            { w1: "ดัง", w2: "เบา" },
+            { w1: "กล้า", w2: "กลัว" }
+        ];
+
+        const boxColors = ['#FFD400', '#FF6B6B', '#4ECDC4', '#A78BFA', '#FFA6C9', '#FF9F1C', '#60A5FA'];
+
+        // ================= ตัวแปรระบบเกม =================
+        let score = 0;
+        let timeLeft = 60;
+        let timerInterval = null;
+        let isPlaying = false;
+        let isAnswerable = false;
+        let isPaused = false;
+        
+        let correctCount = 0;
+        let totalQuestions = 0;
+        
+        let currentWordPairs = [];
+
+        // ================= ระบบเสียง (Audio) =================
+        const bgm = new Audio('data/bgm.mp3');
+        bgm.loop = true;
+        const sfxCorrect = new Audio('data/correct.mp3');
+        const sfxWrong = new Audio('data/wrong.mp3');
+
+        let bgmVolume = 0.5;
+        let sfxVolume = 0.5;
+        bgm.volume = bgmVolume;
+        sfxCorrect.volume = sfxVolume;
+        sfxWrong.volume = sfxVolume;
+
+        let bgmStarted = false;
+
+        document.body.addEventListener('click', () => {
+            if (!bgmStarted) {
+                bgm.play().catch(e => console.log("BGM autoplay prevented:", e));
+                bgmStarted = true;
+            }
+        }, { once: true });
+
+        function updateVolume() {
+            bgmVolume = document.getElementById('bgm-slider').value;
+            sfxVolume = document.getElementById('sfx-slider').value;
+            
+            bgm.volume = bgmVolume;
+            sfxCorrect.volume = sfxVolume;
+            sfxWrong.volume = sfxVolume;
+        }
+
+        function openSettings() { document.getElementById('settings-modal').classList.add('active'); }
+        function closeSettings() { document.getElementById('settings-modal').classList.remove('active'); }
+
+        // ================= ตัวแปรกล้องและ MediaPipe =================
+        let isCameraOn = false;
+        let cameraStream = null;
+        let videoElement = document.getElementById('webcam-bg');
+        let handLandmarker = null;
+        let lastVideoTime = -1;
+        let detectionLoopActive = false;
+        let MediaPipeTasksVisionModule = null;
+
+        async function initMediaPipe() {
+            if (handLandmarker) return;
+            try {
+                if (!MediaPipeTasksVisionModule) {
+                    MediaPipeTasksVisionModule = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3");
+                }
+                const { FilesetResolver, HandLandmarker } = MediaPipeTasksVisionModule;
+                
+                const vision = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm");
+                handLandmarker = await HandLandmarker.createFromOptions(vision, {
+                    baseOptions: {
+                        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+                        delegate: "GPU"
+                    },
+                    runningMode: "VIDEO",
+                    numHands: 2
+                });
+            } catch (err) {
+                console.error("Failed to init MediaPipe:", err);
+            }
+        }
+
+        async function toggleCamera() {
+            const btnHome = document.getElementById('cam-btn-home');
+            const btnGame = document.getElementById('cam-btn-game');
+
+            if (isCameraOn) {
+                if (cameraStream) {
+                    cameraStream.getTracks().forEach(track => track.stop());
+                    cameraStream = null;
+                }
+                videoElement.style.display = 'none';
+                document.body.classList.remove('camera-active');
+                document.getElementById('no-player-warning').style.display = 'none';
+                isCameraOn = false;
+                
+                btnHome.innerText = "📷 เปิดกล้อง";
+                btnHome.style.backgroundColor = "var(--white)";
+                btnGame.innerText = "📷: ปิด";
+                btnGame.style.backgroundColor = "var(--white)";
+                btnGame.style.color = "var(--black)";
+                
+            } else {
+                try {
+                    btnHome.innerText = "กำลังเปิด...";
+                    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+                    videoElement.srcObject = cameraStream;
+                    videoElement.style.display = 'block';
+                    document.body.classList.add('camera-active');
+                    isCameraOn = true;
+                    
+                    btnHome.innerText = "📷 ปิดกล้อง";
+                    btnHome.style.backgroundColor = "var(--red)";
+                    btnGame.innerText = "📷: เปิด";
+                    btnGame.style.backgroundColor = "var(--green)";
+                    btnGame.style.color = "var(--black)";
+
+                    await initMediaPipe();
+                    
+                    if(!detectionLoopActive) {
+                        detectionLoopActive = true;
+                        detectHandsLoop();
+                    }
+                } catch (err) {
+                    console.error("Camera access denied or error:", err);
+                    console.warn("ไม่สามารถเข้าถึงกล้องได้ หรือคุณปฏิเสธการอนุญาต");
+                    btnHome.innerText = "📷 เปิดกล้อง";
+                }
+            }
+        }
+
+        function detectHandsLoop() {
+            if (!isCameraOn || !handLandmarker) {
+                detectionLoopActive = false;
+                const cursor = document.getElementById('hand-cursor');
+                if (cursor) cursor.style.display = 'none';
+                return; 
+            }
+            
+            if (videoElement.currentTime !== lastVideoTime) {
+                const results = handLandmarker.detectForVideo(videoElement, performance.now());
+                lastVideoTime = videoElement.currentTime;
+                
+                const warningEl = document.getElementById('no-player-warning');
+                const cursor = document.getElementById('hand-cursor');
+                
+                if (isPlaying && !isPaused && isAnswerable) {
+                    if (results.landmarks && results.landmarks.length > 0) {
+                        warningEl.style.display = 'none';
+                        checkHandCollision(results.landmarks);
+                    } else {
+                        warningEl.style.display = 'block'; 
+                        if (cursor) cursor.style.display = 'none';
+                    }
+                } else {
+                    warningEl.style.display = 'none';
+                    if (cursor) cursor.style.display = 'none';
+                }
+            }
+            
+            requestAnimationFrame(detectHandsLoop);
+        }
+
+        function checkHandCollision(multiHandLandmarks) {
+            if (!isAnswerable || isPaused) return;
+
+            const cursor = document.getElementById('hand-cursor');
+            
+            const screenW = window.innerWidth;
+            const screenH = window.innerHeight;
+            const videoWidth = videoElement.videoWidth;
+            const videoHeight = videoElement.videoHeight;
+
+            if (!videoWidth || !videoHeight) return;
+
+            const scale = Math.max(screenW / videoWidth, screenH / videoHeight);
+            const scaledWidth = videoWidth * scale;
+            const scaledHeight = videoHeight * scale;
+            const offsetX = (scaledWidth - screenW) / 2;
+            const offsetY = (scaledHeight - screenH) / 2;
+
+            // ตรวจสอบการชนสำหรับ 2 ตัวเลือก
+            const boxes = [];
+            for (let i = 0; i < 2; i++) {
+                const el = document.getElementById(`choice-${i}`);
+                if (el) boxes.push({ id: i, rect: el.getBoundingClientRect() });
+            }
+
+            let isHovering = false;
+
+            for (const hand of multiHandLandmarks) {
+                const indexFinger = hand[8];
+
+                const rawX = (1 - indexFinger.x) * scaledWidth;
+                const rawY = indexFinger.y * scaledHeight;
+                
+                const px = rawX - offsetX;
+                const py = rawY - offsetY;
+
+                if (cursor && hand === multiHandLandmarks[0]) {
+                    cursor.style.display = 'block';
+                    cursor.style.left = `${px}px`;
+                    cursor.style.top = `${py}px`;
+                }
+
+                for (const box of boxes) {
+                    if (px >= box.rect.left && px <= box.rect.right &&
+                        py >= box.rect.top && py <= box.rect.bottom) {
+                        
+                        isHovering = true;
+                        if (cursor && hand === multiHandLandmarks[0]) {
+                            cursor.style.backgroundColor = 'var(--green)';
+                            cursor.style.transform = 'translate(-50%, -50%) scale(1.5)';
+                        }
+                        
+                        checkAnswer(box.id);
+                        return; 
+                    }
+                }
+            }
+
+            if (!isHovering && cursor) {
+                cursor.style.backgroundColor = 'var(--red)';
+                cursor.style.transform = 'translate(-50%, -50%) scale(1)';
+            }
+        }
+
+        // ================= การจัดการหน้าจอ =================
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+
+            if (!document.body.classList.contains('camera-active')) {
+                if (screenId === 'home-screen' || screenId === 'result-screen') {
+                    document.body.style.backgroundImage = "url('data/bg.png')";
+                } else if (screenId === 'game-screen' || screenId === 'countdown-screen') {
+                    document.body.style.backgroundImage = "url('data/bgingame.gif')";
+                }
+            }
+        }
+
+        function showHowToPlay() {
+            document.getElementById('howto-modal').classList.add('active');
+        }
+
+        // ================= Custom Confirm Modal =================
+        let pendingConfirmAction = null;
+
+        function showCustomConfirm(message, actionCallback) {
+            document.getElementById('confirm-text').innerText = message;
+            pendingConfirmAction = actionCallback;
+            document.getElementById('confirm-modal').classList.add('active');
+        }
+
+        function closeConfirm() {
+            document.getElementById('confirm-modal').classList.remove('active');
+            pendingConfirmAction = null;
+        }
+
+        document.getElementById('confirm-yes').addEventListener('click', () => {
+            if (pendingConfirmAction) {
+                pendingConfirmAction();
+            }
+            closeConfirm();
+        });
+
+        // ================= ระบบเกมหลัก =================
+        function startCountdown() {
+            showScreen('countdown-screen');
+            const countEl = document.getElementById('countdown-text');
+            countEl.innerText = "พร้อม!";
+            
+            setTimeout(() => {
+                initGame();
+            }, 1000); 
+        }
+
+        function initGame() {
+            score = 0;
+            timeLeft = 60;
+            correctCount = 0;
+            totalQuestions = 0;
+            isPlaying = true;
+            isPaused = false;
+            
+            updateHUD();
+            
+            currentWordPairs = [...oppositePairs];
+            shuffleArray(currentWordPairs);
+
+            showScreen('game-screen');
+            generateRound();
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if(!isPaused) {
+                    timeLeft--;
+                    updateHUD();
+                    if (timeLeft <= 0) {
+                        endGame();
+                    }
+                }
+            }, 1000);
+        }
+
+        function generateRound() {
+            if (currentWordPairs.length < 1) {
+                currentWordPairs = [...oppositePairs];
+                shuffleArray(currentWordPairs);
+            }
+
+            isAnswerable = true;
+            totalQuestions++;
+            
+            // รีเซ็ตสถานะของทั้ง 2 ตัวเลือก
+            for (let i = 0; i < 2; i++) {
+                const box = document.getElementById(`choice-${i}`);
+                box.className = 'choice-box'; 
+                box.style.transform = ''; 
+            }
+
+            let roundColors = [...boxColors];
+            shuffleArray(roundColors);
+
+            let currentPair = currentWordPairs.pop();
+
+            // สุ่มเลือกว่าจะใช้คำไหนเป็นโจทย์
+            let questionWord = currentPair.w1;
+            let correctAnswer = currentPair.w2;
+            if (Math.random() > 0.5) {
+                questionWord = currentPair.w2;
+                correctAnswer = currentPair.w1;
+            }
+
+            // สุ่มหาคำตอบหลอกเพียง 1 คำ (ไม่ให้ซ้ำกับโจทย์และคำตอบที่ถูกต้อง)
+            let wrongAnswer1 = "";
+            do {
+                let randomPair = oppositePairs[Math.floor(Math.random() * oppositePairs.length)];
+                wrongAnswer1 = Math.random() > 0.5 ? randomPair.w1 : randomPair.w2;
+            } while (wrongAnswer1 === correctAnswer || wrongAnswer1 === questionWord);
+
+            // แสดงโจทย์
+            const questionText = document.getElementById('question-text');
+            questionText.innerHTML = `ตรงข้ามกับ <b>"${questionWord}"</b>`;
+            questionText.style.backgroundColor = "var(--yellow)";
+            questionText.style.color = "var(--black)";
+            
+            // ตัวเลือกทั้งหมด 2 ข้อ
+            let options = [
+                { text: correctAnswer, isCorrect: true },
+                { text: wrongAnswer1, isCorrect: false }
+            ];
+            
+            shuffleArray(options);
+
+            // นำข้อมูลไปใส่ในปุ่มตัวเลือกทั้ง 2 ปุ่ม
+            for (let i = 0; i < 2; i++) {
+                const box = document.getElementById(`choice-${i}`);
+                box.innerText = options[i].text;
+                box.style.backgroundColor = roundColors[i];
+                box.dataset.correct = options[i].isCorrect;
+            }
+        }
+
+        function checkAnswer(index) {
+            if (!isAnswerable || isPaused) return;
+            isAnswerable = false;
+
+            const box = document.getElementById(`choice-${index}`);
+            const isCorrect = box.dataset.correct === "true";
+
+            const rect = box.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            if (isCorrect) {
+                sfxCorrect.currentTime = 0; 
+                sfxCorrect.play().catch(e => console.log(e));
+                score += 10;
+                correctCount++;
+                box.classList.add('choice-correct');
+                createFloatingText(centerX, centerY, "+10", "float-green");
+                createStarburst(box);
+                createConfetti();
+            } else {
+                sfxWrong.currentTime = 0;
+                sfxWrong.play().catch(e => console.log(e));
+                box.classList.add('choice-wrong');
+                createFloatingText(centerX, centerY, "ลองใหม่นะ!", "float-red");
+                
+                // ไฮไลต์เฉลยที่ถูกต้องให้อีกปุ่มหนึ่ง เพื่อให้เด็ก ป.2 ได้เรียนรู้คำที่ถูกต้องด้วย
+                const otherIndex = index === 0 ? 1 : 0;
+                const otherBox = document.getElementById(`choice-${otherIndex}`);
+                if (otherBox) {
+                    otherBox.classList.add('choice-correct');
+                }
+                
+                setTimeout(() => box.classList.remove('choice-wrong'), 1000);
+            }
+            
+            updateHUD();
+
+            setTimeout(() => {
+                if(timeLeft > 0) generateRound();
+            }, 1500);
+        }
+
+        function updateHUD() {
+            document.getElementById('score-display').innerText = score;
+            document.getElementById('time-display').innerText = timeLeft;
+            if(timeLeft <= 10) {
+                document.getElementById('time-display').style.color = "var(--red)";
+            } else {
+                document.getElementById('time-display').style.color = "var(--black)";
+            }
+        }
+
+        function togglePause() {
+            if (!isPlaying) return;
+            isPaused = !isPaused;
+            const modal = document.getElementById('pause-modal');
+            if (isPaused) {
+                modal.classList.add('active');
+            } else {
+                modal.classList.remove('active');
+            }
+        }
+
+        function restartGame() {
+            showCustomConfirm("เริ่มเกมใหม่หรือไม่?", () => {
+                document.getElementById('pause-modal').classList.remove('active');
+                initGame();
+            });
+        }
+
+        function goHome() {
+            showCustomConfirm("กลับหน้าหลักหรือไม่?", () => {
+                clearInterval(timerInterval);
+                isPlaying = false;
+                document.getElementById('pause-modal').classList.remove('active');
+                document.getElementById('no-player-warning').style.display = 'none'; 
+                showScreen('home-screen');
+            });
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            isPlaying = false;
+            document.getElementById('no-player-warning').style.display = 'none'; 
+            
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('correct-count').innerText = correctCount;
+            document.getElementById('total-count').innerText = totalQuestions;
+            
+            let accuracy = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+            let accText = `ความแม่นยำ: ${accuracy}% - `;
+            if (accuracy >= 80) accText += "ยอดเยี่ยมมากเลย! 🌟";
+            else if (accuracy >= 50) accText += "เก่งมากครับ/ค่ะ! 👍";
+            else accText += "พยายามอีกนิดนะ สู้ๆ! ✌️";
+            
+            document.getElementById('accuracy-text').innerText = accText;
+            showScreen('result-screen');
+        }
+
+        // ================= ระบบ Effects =================
+        function createFloatingText(x, y, text, colorClass) {
+            const floatEl = document.createElement('div');
+            floatEl.className = `floating-score ${colorClass}`;
+            floatEl.innerText = text;
+            floatEl.style.left = `${x}px`;
+            floatEl.style.top = `${y}px`;
+            document.body.appendChild(floatEl);
+            setTimeout(() => floatEl.remove(), 1500);
+        }
+
+        function createStarburst(parentElement) {
+            const numSpikes = 8;
+            for(let i=0; i<numSpikes; i++) {
+                const spike = document.createElement('div');
+                spike.className = 'starburst';
+                const angle = (360 / numSpikes) * i;
+                spike.style.transform = `translate(-50%, -100%) rotate(${angle}deg)`;
+                
+                parentElement.appendChild(spike);
+
+                setTimeout(() => {
+                    spike.style.transition = 'all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+                    spike.style.opacity = '1';
+                    spike.style.height = 'clamp(40px, 10vmin, 80px)';
+                    spike.style.top = '-10%'; 
+                }, 10);
+
+                setTimeout(() => spike.remove(), 600);
+            }
+        }
+
+        function createConfetti() {
+            const colors = ['#FFD400', '#FF6B6B', '#4ECDC4', '#A78BFA', '#A3E635'];
+            for (let i = 0; i < 30; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti';
+                conf.style.left = `${Math.random() * 100}vw`;
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                conf.style.animationDuration = `${Math.random() * 2 + 1.5}s`;
+                conf.style.animationDelay = `${Math.random() * 0.5}s`;
+                
+                document.body.appendChild(conf);
+                
+                setTimeout(() => conf.remove(), 4000);
+            }
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+    </script>
+</body>
+</html>
